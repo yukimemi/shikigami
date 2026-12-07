@@ -6263,6 +6263,8 @@ mod tests {
         std::fs::write(dir.join("mode.sh"), "#!/bin/sh\necho hi\n").unwrap();
         run(dir, &["new", "-m", "batch delta showcase"]);
         let showcase_id = jj_stdout(dir, &["log", "-r", "@", "--no-graph", "-T", "change_id"]);
+        let showcase_id = showcase_id.trim();
+        assert!(!showcase_id.is_empty(), "missing working-copy change ID");
         std::fs::rename(dir.join("old space.txt"), dir.join("new space.txt")).unwrap();
         std::fs::write(dir.join("日本語 file.txt"), "こんにちは\n世界\n").unwrap();
         std::fs::write(dir.join("bin.dat"), [0u8, 1, 2, 3, 255, 0, 4]).unwrap();
@@ -6273,7 +6275,7 @@ mod tests {
         app.diff_batch_config = Some(DeltaBatchConfig::delta_v1());
         app.reload().unwrap();
         let index = app
-            .index_of(&showcase_id)
+            .index_of(showcase_id)
             .unwrap_or_else(|| panic!("missing batch delta showcase change {showcase_id}"));
         app.select_row(index);
         assert_eq!(
