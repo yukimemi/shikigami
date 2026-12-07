@@ -4,7 +4,7 @@
 //! 寄せてある。`?` で早期 return しても panic しても必ず戻るので、
 //! 「TUI が落ちて以降の shell が壊れる」事故が起きない。
 
-use std::io::{self, Stdout};
+use std::io::{self, BufWriter, Stdout};
 use std::time::Duration;
 
 use anyhow::{Context, Result};
@@ -18,6 +18,8 @@ use ratatui::backend::CrosstermBackend;
 
 use crate::app::{App, EditorRequest, Status};
 use crate::ui;
+
+type UiTerminal = Terminal<CrosstermBackend<BufWriter<Stdout>>>;
 
 /// 入力待ちの上限。
 ///
@@ -52,7 +54,9 @@ pub fn run(app: &mut App) -> Result<()> {
     let _guard = TerminalGuard;
     let mut stdout = io::stdout();
     execute!(stdout, EnterAlternateScreen).context("failed to enter alternate screen")?;
-    let mut terminal = Terminal::new(CrosstermBackend::new(stdout))
+    // セル単位の書き込みをまとめ、描画フレームの flush まで保持する。
+    let output = BufWriter::with_capacity(64 * 1024, stdout);
+    let mut terminal = Terminal::new(CrosstermBackend::new(output))
         .context("failed to initialise the terminal")?;
     terminal.hide_cursor()?;
 
@@ -71,7 +75,7 @@ pub fn run(app: &mut App) -> Result<()> {
     })
 }
 
-fn event_loop(terminal: &mut Terminal<CrosstermBackend<Stdout>>, app: &mut App) -> Result<()> {
+fn event_loop(terminal: &mut UiTerminal, app: &mut App) -> Result<()> {
     while !app.should_quit {
         // 起動時の `jj log`/`jj status` はバックグラウンドスレッドで
         // 走らせてある (`App::begin_reload`)。終わっていればここで
@@ -145,10 +149,7 @@ fn event_loop(terminal: &mut Terminal<CrosstermBackend<Stdout>>, app: &mut App) 
 /// を起動すると画面が壊れる。`TerminalGuard` と同じ手順で一旦端末を
 /// 明け渡し、戻り値に関わらず (子プロセスの起動自体が失敗した場合も)
 /// 必ず復元してから結果を返す。
-fn open_editor(
-    terminal: &mut Terminal<CrosstermBackend<Stdout>>,
-    req: &EditorRequest,
-) -> Result<std::process::ExitStatus> {
+fn open_editor(terminal: &mut UiTerminal, req: &EditorRequest) -> Result<std::process::ExitStatus> {
     disable_raw_mode().context("failed to leave raw mode for the editor")?;
     if let Err(err) = execute!(
         terminal.backend_mut(),
