@@ -27,7 +27,7 @@ crossterm = { version = "0.29", features = ["events"] }
 # を設定していればそれも通る)。任意で `SHIKIGAMI_DIFF_FILTER`
 # (`src/diff_filter.rs`) がこの ANSI を delta のような外部ページャに
 # もう一段通せるが、shikigami 自身は依然として diff を一切再解釈しない。
-ansi-to-tui = "8.0.1"
+ansi-to-tui = "9.0.0"
 
 # jj の呼び出しは同期 std::process::Command で足りる (renri の JjBackend と
 # 同じ方針)。TUI 本体は 1 イベントループ 1 スレッドで、選択変更のたびの
