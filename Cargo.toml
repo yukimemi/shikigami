@@ -45,7 +45,7 @@ ansi-to-tui = "8.0.1"
 # tokio を "full" feature で要求するので、ここでの feature 指定は
 # 実質ドキュメント目的 (Builder::new_current_thread / block_on にしか
 # 使わない)。
-kaishin = "0.7.5"
+kaishin = "0.7.6"
 tokio = { version = "1.55.1", features = ["rt"] }
 
 # commit ごとの `jj diff`/`jj show` 結果をディスクへ永続化するキャッシュ
